@@ -1,74 +1,159 @@
 # AgentSphere
 
-AgentSphere is an educational multi-tenant AI workspace MVP. The repository contains a Next.js dashboard, an Express REST API, a FastAPI document processor, and PostgreSQL persistence.
+**A multi-tenant AI agent, knowledge and workflow automation platform — MVP**
 
-> **Scope note:** the supplied assessment handbook defines 15 mandatory advanced assessments. This repository is a demonstrable MVP subset, not a completed implementation of all 15. The working areas and limitations are listed below; do not represent unimplemented assessment items as complete.
+AgentSphere is a web-based workspace for configuring AI agents, managing prompt versions and tools, uploading knowledge documents, reviewing executions, handling human approvals, and monitoring usage.
 
-## Implemented in this MVP
+## Live Demo
 
-- JWT login and tenant-scoped records for the seeded workspace
-- Create, edit, pause, and activate AI agents
-- Prompt version creation and history
-- Tool registry with enable/disable controls
-- TXT and Markdown ingestion, FastAPI text chunking, and keyword retrieval
-- Agent execution records, basic token/cost estimates, and human approval decisions
-- Usage dashboard and clearly simulated billing view
-- API/processor health endpoints, Dockerfiles, Docker Compose, and basic tests
+- **Application:** https://project-agentsphere-web.vercel.app
+- **GitHub Repository:** https://github.com/Akshatkr09/Project-AgentSphere
+- **Frontend Hosting:** Vercel
+- **Backend / Processor Hosting:** Render
+- **Database:** PostgreSQL on Neon
 
-## Known limitations
+> The live application is an educational MVP. Billing is simulated, and some AI/tooling capabilities are intentionally demo-level. See [Known Limitations](#known-limitations) before evaluating the implementation.
 
-- The default agent response is deterministic demo logic. An optional OpenAI Chat Completions path is available when configured; this is not a general provider gateway.
-- The FastAPI service performs text chunking only. There is no embeddings pipeline or vector database.
-- The tool registry stores metadata and enabled state; it does not execute arbitrary external tools.
-- There is no workflow canvas or full multi-step orchestration engine, cancellation, or durable job queue.
-- Roles are stored, but complete RBAC, platform administration, scoped API keys, encrypted provider-secret storage, and detailed audit review are not implemented.
-- Billing is simulated. Redis is included only in local Compose and is not part of the current production request path.
-- Tests are starter-level and do not constitute the full unit/API/integration/E2E/security suite in the assessment handbook.
+## Features
+
+- **Workspace authentication:** JWT-based login and tenant-associated user records.
+- **Agent management:** Create, edit, pause, activate, and configure agents.
+- **Prompt versioning:** Add and review versioned prompt content for an agent.
+- **Tool registry:** Register tools and enable or disable them for a workspace. The registry is configuration metadata; it does not run arbitrary external tools.
+- **Knowledge ingestion:** Upload TXT and Markdown documents; process and split text into chunks through the Python service.
+- **Knowledge search:** Search indexed chunks using keyword matching.
+- **Agent executions:** Run an agent, persist execution records, and view execution history.
+- **Human approvals:** Pause configured executions for an approval decision; approve or reject them from the dashboard.
+- **Usage dashboard:** Review execution counts, token estimates, and estimated costs.
+- **Billing view:** Display a clearly labelled simulated subscription/billing summary.
+- **Operational endpoints:** API and processor health endpoints, Dockerfiles, Docker Compose, and starter automated tests.
+
+## Screens / Modules
+
+| Module | Purpose |
+|---|---|
+| Overview | Workspace activity, agents, executions, documents, and pending approvals |
+| Agents | Create and manage AI agents |
+| Prompts | Maintain prompt versions associated with an agent |
+| Tools | Manage the workspace tool registry |
+| Knowledge | Upload documents and search processed text |
+| Executions | Inspect execution records and outcomes |
+| Approvals | Approve or reject executions waiting for review |
+| Usage | Review token estimates and execution activity |
+| Billing | View simulated plan and billing information |
 
 ## Architecture
 
 ```text
-Next.js dashboard (Vercel)
-          |
-          | HTTPS + JWT
-          v
-Express REST API (Render) ---- PostgreSQL (Neon)
-          |
-          | shared processor key
-          v
-FastAPI text processor (Render)
+                 Browser
+                    |
+                    v
+       Next.js 14 Dashboard (Vercel)
+                    |
+              HTTPS + JWT
+                    |
+                    v
+         Express REST API (Render)
+             |             |
+             |             +----------------------+
+             v                                    v
+    PostgreSQL (Neon)                   FastAPI Processor (Render)
+    tenants, users, agents,              text validation and chunking
+    prompts, documents, chunks,
+    executions, approvals, usage
 ```
 
-## Run locally with Docker
+### Technology Stack
 
-Prerequisites: Git and Docker Desktop with Docker Compose.
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 14, React 18, TypeScript |
+| Backend API | Node.js, Express.js |
+| Python service | Python, FastAPI, Pydantic |
+| Database | PostgreSQL |
+| Authentication | JWT, bcrypt |
+| Validation | Zod (API), Pydantic (processor) |
+| File handling | Multer; TXT and Markdown |
+| Containers | Docker, Docker Compose |
+| Deployment | Vercel, Render, Neon |
+| Tests | Vitest (API starter tests), pytest (processor tests) |
 
-```powershell
-# Windows PowerShell
-Copy-Item .env.example .env
+## Repository Structure
+
+```text
+AgentSphere/
+├── apps/
+│   └── web/                    # Next.js dashboard
+├── services/
+│   ├── api/                    # Express API and PostgreSQL access
+│   │   └── src/
+│   │       ├── db/              # Schema and demo initialization
+│   │       ├── index.js         # API routes and server setup
+│   │       └── utils.test.js    # API starter tests
+│   └── processor/              # FastAPI text-processing service
+│       ├── app/main.py
+│       └── tests/
+├── .env.example
+├── docker-compose.yml
+├── DEPLOYMENT.md
+└── POSTMAN_COLLECTION.json
+```
+
+## Run Locally
+
+### Prerequisites
+
+- Git
+- Docker Desktop with Docker Compose
+
+### Start the application
+
+```bash
+git clone https://github.com/Akshatkr09/Project-AgentSphere.git
+cd Project-AgentSphere
+cp .env.example .env
 docker compose up --build
 ```
 
-Open:
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-- Frontend: http://localhost:3000
-- API health: http://localhost:4000/health
-- Processor docs: http://localhost:8000/docs
+### Local URLs
 
-Local-only demo login:
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Express API health | http://localhost:4000/health |
+| FastAPI processor health | http://localhost:8000/health |
+| FastAPI interactive docs | http://localhost:8000/docs |
 
-- Email: `owner@demo.com`
-- Password: `Password123!`
+### Local demo login
 
-Do not reuse these local credentials in a public deployment.
+- **Email:** `owner@demo.com`
+- **Password:** `Password123!`
 
-## Deployment
+These credentials are for local demo use only. Do not use them for a public or production deployment.
 
-See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the Vercel + Render + Neon setup, required environment variables, and end-to-end verification checklist.
+## Environment Configuration
+
+Start with `.env.example` for local development. Important variables include:
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Secret used to sign access tokens |
+| `WEB_ORIGIN` | Allowed frontend origin for CORS |
+| `PROCESSOR_URL` | Base URL of the FastAPI processor |
+| `PROCESSOR_API_KEY` | Shared key for API-to-processor requests |
+| `SEED_DEMO_DATA` | Enables initial demo workspace seeding |
+| `NEXT_PUBLIC_API_URL` | API base URL embedded in the frontend |
+| `OPENAI_API_KEY` | Optional key for the external OpenAI chat-completions path |
+| `OPENAI_MODEL` | Optional model name; defaults to `gpt-4o-mini` |
+
+Never commit real `.env` files, database credentials, JWT secrets, or provider API keys.
 
 ## Tests
 
-Processor tests:
+### Python processor
 
 ```bash
 cd services/processor
@@ -76,7 +161,9 @@ pip install -r requirements.txt
 pytest
 ```
 
-API starter tests:
+The processor test suite currently contains four tests covering its basic processing and authorization behavior.
+
+### Express API
 
 ```bash
 cd services/api
@@ -84,14 +171,48 @@ npm install
 npm test
 ```
 
-## Repository
+The API test suite is starter-level and does not yet provide comprehensive route, integration, security, or end-to-end coverage.
 
-Source repository: https://github.com/Akshatkr09/Project-AgentSphere
+## Deployment
 
-## Security notes
+The application is deployed using:
 
-- Keep real environment files and provider credentials out of Git.
-- Use unique production JWT, processor, and administrator secrets.
-- The browser stores its access token in local storage in this MVP; a production SaaS should use secure HttpOnly cookies and refresh-token rotation/revocation.
-- Use HTTPS and keep the database private.
-- This is an educational MVP, not a claim of enterprise or regulatory compliance.
+- **Vercel** for the Next.js frontend
+- **Render** for the Express API and FastAPI processor
+- **Neon** for managed PostgreSQL
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the service configuration, environment variables, deployment sequence, and verification checklist.
+
+## Known Limitations
+
+This repository is a working MVP subset of the larger assessment brief; it does **not** claim completion of all 15 mandatory assessments.
+
+- The default agent response is deterministic demo logic. An optional OpenAI Chat Completions integration is available when configured; there is no complete multi-provider gateway.
+- Knowledge processing supports TXT and Markdown text only. The processor chunks text; embeddings, semantic vector search, and vector database integration are not implemented.
+- Knowledge retrieval uses keyword matching rather than vector similarity.
+- The tool registry stores tool metadata and enabled state; arbitrary external tool execution and a secure tool sandbox are not implemented.
+- There is no visual workflow canvas or durable multi-step orchestration engine with retries, cancellation, and idempotent tool actions.
+- The application includes basic tenant-associated data access, but it does not implement the full role matrix, platform administration, scoped API keys, or complete resource-level RBAC required by the assessment.
+- Provider-secret vaulting, prompt-injection defenses, and comprehensive security controls remain future work.
+- Token counts and costs are estimates. Billing and subscription information are simulated; no real payments are processed.
+- Redis is included in the local Docker Compose setup but is not used by the current production request path.
+- Automated tests are starter-level and do not cover the complete unit, API, integration, E2E, security, load, and failure-path suite in the assessment handbook.
+- The production frontend build has passed on Vercel. Full end-to-end validation of every workflow should be performed against the live deployment.
+
+## Security and Responsible Use
+
+- Use synthetic/demo data only.
+- Use unique production secrets and HTTPS.
+- Keep database and provider credentials out of source control.
+- Do not treat this educational MVP as a certified or compliant production AI platform.
+- The browser currently stores the access token in local storage. A hardened production implementation should move to secure HttpOnly cookies and robust refresh-token rotation/revocation.
+
+## Project Links
+
+- **Live application:** https://project-agentsphere-web.vercel.app
+- **Source code:** https://github.com/Akshatkr09/Project-AgentSphere
+- **Deployment guide:** [DEPLOYMENT.md](DEPLOYMENT.md)
+
+---
+
+Built as a hands-on project in AI SaaS architecture, full-stack development, document processing, API design, containerization, and cloud deployment.
