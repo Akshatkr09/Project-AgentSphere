@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: agentsphere
+      POSTGRES_PASSWORD: agentsphere
+      POSTGRES_DB: agentsphere
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentsphere -d agentsphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  processor:
+    build: ./services/processor
+    environment:
+      PROCESSOR_API_KEY: ${PROCESSOR_API_KEY:-local-processor-key-change-this}
+    ports: ["8000:10000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: ./services/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://agentsphere:agentsphere@postgres:5432/agentsphere
+      REDIS_URL: redis://redis:6379
+      PROCESSOR_URL: http://processor:10000
+      WEB_ORIGIN: http://localhost:3000
+      PORT: 10000
+    ports: ["4000:10000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      processor: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    ports: ["3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  pgdata:
